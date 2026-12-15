@@ -2112,7 +2112,14 @@ const AU = {
   get() {
     if (this.ctx && this.ctx.state === 'closed') this.ctx = null;
     if (!this.ctx) this.build();
-    const c = this.ctx; if (!c) return null;
+    const c = this.ctx;
+    if (!c) {
+      // no Web Audio at all (a privacy add-on or setting can hide it per site): say so once instead of failing silently
+      if (!(window.AudioContext || window.webkitAudioContext) && !this.warned && typeof toast === 'function') {
+        this.warned = true; toast('This browser is blocking audio for this page (Web Audio is turned off, often by a privacy add-on).', 6000);
+      }
+      return null;
+    }
     if (c.state !== 'running') {
       try { c.resume().catch(() => { }) } catch (e) { }
       clearTimeout(this.stuck);
